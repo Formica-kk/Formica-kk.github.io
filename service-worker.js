@@ -3,11 +3,14 @@
  * アプリシェルをキャッシュし、完全オフラインでも記録画面が開けるようにする。
  * キャッシュバージョンを上げると、次回オンライン時に新しいシェルへ更新される。
  */
-const CACHE_NAME = 'collector-app-shell-v3-20261118';
+const CACHE_NAME = 'collector-app-shell-v6-fieldrune';
 const APP_SHELL = [
   './',
   './index.html',
   './style.css',
+  './leaflet.js',
+  './leaflet.css',
+  './fieldmap.js',
   './app.js',
   './gps.js',
   './db.js',
@@ -19,39 +22,31 @@ const APP_SHELL = [
   './icons/icon-maskable-512.png',
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
-  );
-  self.skipWaiting();
+const shellUrls = new Set(APP_SHELL.map(path => new URL(path, self.registration.scope).href));
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll([...shellUrls].map(url => new Request(url, {cache:'reload'})));
+    await self.skipWaiting();
+  })());
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((names) =>
-      Promise.all(names.filter((n) => n.startsWith('collector-app-shell-') && n !== CACHE_NAME).map((n) => caches.delete(n)))
-    )
-  );
-  self.clients.claim();
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const old = (await caches.keys()).filter(k => k.startsWith('collector-app-shell-') && k !== CACHE_NAME);
+    await Promise.all(old.map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
 
-// キャッシュ優先、なければネットワーク（アプリシェル用）。
-// GAS への同期POSTなど他オリジンへのリクエストはそのままネットワークへ通す。
-self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return; // 他オリジンは素通し
+// アプリのファイルだけを対象とし、保存した地図や同期通信には介入しない。
+self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
-
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request)
-        .then((res) => {
-          const resClone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, resClone));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'));
-    })
-  );
+  const url = new URL(event.request.url);
+  url.search = '';
+  if (!shellUrls.has(url.href)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    return (await cache.match(url.href)) || fetch(event.request);
+  })());
 });

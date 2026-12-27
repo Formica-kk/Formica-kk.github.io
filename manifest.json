@@ -1,7 +1,7 @@
 {
-  "name": "採集記録",
-  "short_name": "採集記録",
-  "description": "採集した生物の座標・時刻・IDをオフラインで記録するアプリ",
+  "name": "FieldRune",
+  "short_name": "FieldRune",
+  "description": "採集地点や観察場所を地図に残し、圏外でも座標・時刻・ID・メモを記録できる野外記録アプリ。",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

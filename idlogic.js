@@ -31,7 +31,7 @@
   function computeNextSeq(records, dateStr) {
     const sameDay = records.filter(r => r.collection_date === dateStr);
     if (sameDay.length === 0) return 1;
-    const maxSeq = sameDay.reduce((m, r) => Math.max(m, r.seq || 0), 0);
+    const maxSeq = sameDay.reduce((m, r) => Math.max(m, Number(r.seq) || 0), 0);
     return maxSeq + 1;
   }
 
@@ -64,11 +64,39 @@
    * 例: date=2026-08-25, seq=1, tags=['colony'] (suffix 'C')
    *     -> "20260825-01C"
    */
-  function formatSampleId({ dateStr, seq, tagKeys = [], tagDefs = [] }) {
-    const prefix = dateToIdPrefix(dateStr);
-    const seqStr = padSeq(seq);
-    const suffix = buildSuffix(tagKeys, tagDefs);
-    return `${prefix}-${seqStr}${suffix}`;
+  function normalizeRules(input = {}) {
+    return {
+      date: ['full', 'short', 'none'].includes(input?.date) ? input.date : 'full',
+      separator: ['-', '_', ''].includes(input?.separator) ? input.separator : '-',
+      digits: [1, 2, 3, 4, 5, 6].includes(input?.digits) ? input.digits : 2,
+      mode: input?.mode === 'manual' ? 'manual' : 'daily',
+    };
+  }
+
+  // 先頭の「=」等は表計算ソフトが数式として扱う可能性がある。
+  function validId(id) {
+    return typeof id === 'string' && !!id.trim() && !/^[=+@-]|[\x00-\x1f]/.test(id.trim());
+  }
+
+  function formatSampleId({ dateStr, seq, tagKeys = [], tagDefs = [], prefix = '', rules }) {
+    const { date, separator, digits } = normalizeRules(rules);
+    const stamp = date === 'none' ? '' : dateToIdPrefix(dateStr).slice(date === 'short' ? 2 : 0) + separator;
+    return prefix.trim() + stamp + padSeq(seq, digits) + buildSuffix(tagKeys, tagDefs);
+  }
+
+  function nextId(records, opts, counter, reserved = []) {
+    const manual = opts.rules?.mode === 'manual';
+    const first = manual
+      ? (Number.isSafeInteger(counter) && counter > 0 ? counter
+          : 1 + records.reduce((max, r) => Math.max(max, Number(r.seq) || 0), 0))
+      : computeNextSeq(records, opts.dateStr);
+    const used = new Set([...reserved, ...records.map(r => r.sample_id)]);
+    for (let seq = first; Number.isSafeInteger(seq) && seq > 0 && seq < Number.MAX_SAFE_INTEGER; seq++) {
+      const sample_id = formatSampleId({ ...opts, seq });
+      if (!validId(sample_id)) throw new Error('IDの先頭には = + - @ を使えません');
+      if (!used.has(sample_id)) return { seq, sample_id, skipped: seq !== first };
+    }
+    throw new Error('連番の範囲を確認してください');
   }
 
   /**
@@ -88,7 +116,7 @@
     computeNextSeq,
     padSeq,
     buildSuffix,
-    formatSampleId,
+    formatSampleId, normalizeRules, validId, nextId,
     todayLocalDateStr,
   };
 });

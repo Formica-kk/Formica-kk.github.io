@@ -24,6 +24,7 @@
         const pending = await root.DB.getUnsyncedRecords();
         for (const record of pending) {
           try {
+            await root.DB.reserveSentId(record.sample_id);
             const ok = await this._postOne(gasUrl, record);
             if (ok) {
               await root.DB.markSyncedIfUnchanged(record);
@@ -49,7 +50,7 @@
         sample_id: record.sample_id,
         collection_date: record.collection_date,
         seq: record.seq,
-        tag_keys: (record.tag_keys || []).join(','),
+        tag_keys: [...(record.tag_keys || []), ...(record.point_source === 'manual' ? ['manual_location'] : [])].join(','),
         lat: record.lat,
         lon: record.lon,
         accuracy_m: record.accuracy_m,

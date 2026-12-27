@@ -276,3 +276,85 @@ h2 { font-size: 16px; margin-top: 22px; margin-bottom: 6px; }
   transition: opacity 0.3s;
 }
 .toast.hidden { opacity: 0; pointer-events: none; }
+
+/* 記録画面と採番 */
+[hidden] { display:none !important; }
+.app-header { padding-top:calc(env(safe-area-inset-top, 0px) + 10px); }
+.tab-btn { font-size:15px; min-height:46px; }
+.view:not(#mapView), .modal-content { max-width:640px; margin-inline:auto; }
+.view { padding-bottom:calc(32px + env(safe-area-inset-bottom, 0px)); }
+.modal-content { max-height:92dvh; padding-bottom:calc(22px + env(safe-area-inset-bottom, 0px)); }
+.modal-content h2 { margin:0 0 10px; }
+.modal-content input, .modal-content textarea, .note-panel textarea, .tagdef-form input, #gasUrlInput { font-size:16px; }
+.gps-detail summary, .prefix-box summary { font-size:14px; color:var(--green-dark); padding:9px 0; cursor:pointer; }
+.gps-detail summary { padding-bottom:4px; }
+.gps-value { font-weight:600; }
+#nextIdPreview, #settingsId, #pointId, .rid, .rnote, .last-record { overflow-wrap:anywhere; }
+#nextIdPreview, #settingsId { margin-left:6px; }
+.prefix-box { margin-top:4px; }
+.inline-fields, .map-tools, .chips, .map-caption, .coord-fields { display:flex; gap:8px; align-items:center; }
+.inline-fields input, .map-tools select, .coord-fields label { flex:1; min-width:0; }
+.chips { flex-wrap:wrap; }
+.chips:not(:empty), #pointTags:not(:empty) { margin:10px 0; }
+.chips button { overflow-wrap:anywhere; max-width:100%; }
+#presetList button { border-width:1px; }
+.id-card, #areas, #pickPanel { background:white; border:1px solid #d9e2da; border-radius:12px; padding:12px; }
+.id-card label { display:flex; align-items:center; justify-content:space-between; font-size:14px; gap:6px; margin:8px 0; }
+.id-card select { width:58%; min-width:0; }
+select, .inline-fields input, #areaName, #dateOverrideValue {
+  border:1px solid #cdd8ce; border-radius:9px; background:white; padding:8px; color:var(--text); min-height:42px; font-size:16px;
+}
+.id-display { margin:0 0 12px; color:var(--green-dark); }
+#settingsId, #pointId { font-size:18px; color:var(--green-dark); }
+#skipWarning { color:#9c4b0d; font-size:13px; }
+.hint { color:#59645c; line-height:1.55; }
+#counterBox .hint { margin-top:7px; }
+.inline-fields button, #mapView button, .modal-actions button {
+  font-size:15px; border-radius:10px; min-height:44px; padding:8px 12px; cursor:pointer;
+}
+.inline-fields button:not(.primary-btn), #mapView button:not(.primary-btn) {
+  border:1px solid #c6d7c9; background:white; color:var(--green-dark);
+}
+.primary-btn { border:0; background:var(--green); font-weight:600; }
+#mapView { padding:10px 12px calc(24px + env(safe-area-inset-bottom, 0px)); max-width:980px; margin:auto; }
+.map-tools { margin-bottom:10px; }
+.map-tools select { text-align:center; }
+#mapFrame { isolation:isolate; position:relative; border:1px solid #d2dcd2; border-radius:14px; overflow:hidden; }
+#fieldMap { width:100%; height:clamp(250px, 53vh, 670px); height:clamp(236px, 53dvh, 670px); background:#e4ebe6; }
+#fieldMap img[data-missing] { visibility:hidden; }
+#fieldMap .leaflet-control-attribution { font-size:10px; }
+#fieldMap .leaflet-control-zoom a { width:36px; height:36px; line-height:36px; }
+#crosshair, #tileNotice, .offline-map::after { position:absolute; z-index:900; pointer-events:none; }
+#crosshair { left:50%; top:50%; transform:translate(-50%,-50%); width:34px; height:34px; border-radius:50%; border:2px solid #a63a08; box-shadow:0 0 0 2px white; }
+#crosshair::before, #crosshair::after { content:''; position:absolute; background:#a63a08; box-shadow:0 0 1px 1px white; left:14px; width:2px; top:-6px; bottom:-6px; }
+#crosshair::after { transform:rotate(90deg); }
+#tileNotice, .offline-map::after { font-size:12px; font-weight:600; border-radius:8px; padding:6px 9px; background:rgba(255,255,255,.95); }
+#tileNotice { bottom:30px; left:50%; transform:translateX(-50%); width:max-content; max-width:95%; color:#923a0c; }
+.offline-map::after { content:'保存地図のみ'; top:10px; left:10px; color:#165124; }
+.map-caption { font-size:12px; color:#45574b; justify-content:space-between; margin:9px 2px 12px; }
+.field-pin, .map-caption i { background:#19713c; border-radius:50%; display:inline-block; border:3px solid white; box-shadow:0 1px 5px #0007; }
+.field-pin.hand, .map-caption i.hand { background:#bb500d; border-radius:5px; }
+.field-pin.group { border-width:2px; color:white; font:bold 11px/18px sans-serif; text-align:center; }
+.field-pin::before { content:''; position:absolute; inset:-7px; }
+.map-caption i { width:12px; height:12px; border:none; box-shadow:none; margin-right:4px; vertical-align:-1px; }
+.map-caption i.hand { border-radius:3px; }
+#mapView .map-pop button { display:block; text-align:left; font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; width:100%; margin-top:4px; }
+#mapActions button, #pickPanel .primary-btn { flex:1; font-weight:600; }
+#openAreas[aria-expanded=true] { box-shadow:inset 0 0 0 2px #2e7d32; }
+#areas, #mapHelp { margin-top:12px; }
+#areaList { font-size:14px; }
+#areaList > div { padding:10px 0; border-top:1px solid #e1e9e2; }
+#areaList strong, #areaList small { display:block; overflow-wrap:anywhere; margin-bottom:4px; }
+#mapView #areaList button { font-size:14px; padding:6px 10px; margin-right:6px; }
+#areaName, #areaDepth { width:100%; margin-top:8px; }
+#areas .inline-label { font-size:16px; min-height:40px; font-weight:600; }
+#savedOnly { width:21px; height:21px; accent-color:var(--green); }
+#pickPanel p, #areaEstimate, #areaProgress { font-size:14px; margin:7px 0 10px; }
+#pickCoords { display:block; margin:8px 0 12px; color:var(--green-dark); font:600 16px monospace; text-align:center; }
+#areaProgress { color:var(--green-dark); }
+#pickPanel p { margin-top:0; }
+@media (max-width:370px) {
+  #mapView button { font-size:14px; padding-inline:8px; }
+  .id-card label { font-size:13px; }
+  .id-card select { font-size:14px; }
+}

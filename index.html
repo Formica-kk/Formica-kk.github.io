@@ -6,22 +6,25 @@
 <meta name="theme-color" content="#2e7d32">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="採集記録">
+<meta name="apple-mobile-web-app-title" content="FieldRune">
+<meta name="description" content="FieldRuneは、採集地点や観察場所を地図に残せる野外記録アプリです。圏外でも座標・時刻・ID・メモを記録できます。">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="leaflet.css">
 <link rel="stylesheet" href="style.css">
-<title>採集記録</title>
+<title>FieldRune｜採集記録と地図</title>
 </head>
 <body>
 
 <!-- ===================== ヘッダー / タブ切り替え ===================== -->
 <header class="app-header">
-  <h1>採集記録</h1>
+  <h1>FieldRune</h1>
   <div class="net-status" id="netStatus">--</div>
 </header>
 
 <nav class="tabbar">
   <button class="tab-btn active" data-view="recordView">記録</button>
+  <button class="tab-btn" data-view="mapView">地図</button>
   <button class="tab-btn" data-view="listView">一覧</button>
   <button class="tab-btn" data-view="settingsView">設定</button>
 </nav>
@@ -35,6 +38,7 @@
       <span class="gps-value" id="gpsAccuracy">停止中</span>
       <span class="gps-badge" id="gpsBadge">--</span>
     </div>
+    <details class="gps-detail"><summary>緯度・経度・標高</summary>
     <div class="gps-row">
       <span class="gps-label">緯度</span>
       <span class="gps-value" id="gpsLat">--</span>
@@ -48,11 +52,18 @@
       <span class="gps-value" id="gpsAlt">--</span>
     </div>
     <div class="gps-row small" id="gpsUpdated">最終更新: --</div>
+    </details>
     <p id="gpsMessage" class="hint" role="status">位置情報を取得しています…</p>
   </section>
 
   <section class="next-id-panel">
-    次のID: <strong id="nextIdPreview">--</strong>
+    次のID <strong id="nextIdPreview">--</strong>
+    <details class="prefix-box">
+      <summary>先頭文字を選ぶ・入力する</summary>
+      <div id="prefixChoices" class="chips"></div>
+      <div class="inline-fields"><input id="prefixInput" aria-label="IDの先頭文字" maxlength="24" placeholder="自由入力　例　TK-" autocapitalize="off" autocomplete="off"><button id="clearPrefix">なし</button></div>
+      <small>選択は次の記録にも引き継ぎます。</small>
+    </details>
   </section>
 
   <section class="tag-panel" id="tagPanel">
@@ -60,8 +71,8 @@
   </section>
 
   <section class="note-panel">
-    <label for="noteInput">メモ（任意・この場で入力しなくても後から追記可）</label>
-    <textarea id="noteInput" rows="2" placeholder="例: オオシワアリ、朽木の下、湿った土壌"></textarea>
+    <label for="noteInput">メモ（任意）</label>
+    <textarea id="noteInput" rows="2" placeholder="例　林道沿い、日陰の湿った斜面"></textarea>
   </section>
 
   <section class="record-action">
@@ -71,6 +82,67 @@
   </section>
 
 </main>
+
+<section id="mapView" class="view">
+  <div class="map-tools">
+    <button id="centerGps">現在地</button><button id="fitPoints">全地点</button>
+    <select id="mapFilter" aria-label="表示する採集日"><option value="">全期間</option></select>
+  </div>
+  <div id="mapFrame">
+    <div id="fieldMap" aria-label="採集地点の地図"></div>
+    <span id="crosshair" hidden></span>
+    <span id="tileNotice" hidden role="status"></span>
+  </div>
+  <div class="map-caption">
+    <span id="mapCount"></span><span><i></i>GPS　<i class="hand"></i>手動</span>
+    <span id="mapZoom"></span>
+  </div>
+  <div id="mapActions" class="inline-fields">
+    <button class="primary-btn" id="startPick">＋ 手動で追加</button>
+    <button id="openAreas" aria-expanded="false" aria-controls="areas">圏外用の地図</button>
+  </div>
+  <div id="pickPanel" hidden>
+    <p>地図を動かすかタップして、中央の十字を採集場所に合わせます。</p>
+    <output id="pickCoords"></output>
+    <div class="inline-fields"><button id="cancelPick">中止</button><button class="primary-btn" id="confirmPick">この位置で入力</button></div>
+  </div>
+  <div id="areas" hidden>
+    <label class="inline-label"><input type="checkbox" id="savedOnly"> 保存済みの地図だけで表示</label>
+    <p class="hint">圏外での表示を試せます。保存していない範囲や倍率は背景が空白になります。</p>
+    <div id="areaList"></div>
+    <h2>表示範囲を端末に保存</h2>
+    <input id="areaName" maxlength="32" placeholder="場所の名前（任意）" aria-label="保存する場所の名前">
+    <select id="areaDepth" aria-label="保存する地図の細かさ">
+      <option value="0">現在の倍率まで</option>
+      <option value="1" selected>さらに1段階拡大まで</option>
+      <option value="2">さらに2段階拡大まで</option>
+    </select>
+    <p id="areaEstimate"></p>
+    <button class="primary-btn" id="saveArea">この範囲を保存</button>
+    <button id="stopArea" hidden>保存を中断</button>
+    <p id="areaProgress" role="status"></p>
+    <p class="hint" id="shellStatus"></p>
+    <p class="hint">出発前に保存し、機内モードでも確認してください。端末の空き容量が少ないと保存内容が消える場合があります。地図の保存は個人の端末での閲覧用です。<a href="https://maps.gsi.go.jp/help/use.html" target="_blank" rel="noopener">国土地理院の利用案内</a></p>
+  </div>
+  <p class="hint" id="mapHelp">この端末の記録を表示します。地点をタップすると詳細を開けます。背景は国内向けの地理院地図です。</p>
+</section>
+<div class="modal hidden" id="pointModal" role="dialog" aria-modal="true" aria-labelledby="pointTitle">
+  <div class="modal-content">
+    <h2 id="pointTitle">手動で地点を追加</h2>
+    <strong id="pointId"></strong>
+    <label>採集日<input type="date" id="pointDate" required></label>
+    <div class="coord-fields">
+      <label>緯度<input id="pointLat" type="number" step="any" min="-90" max="90" required></label>
+      <label>経度<input id="pointLon" type="number" step="any" min="-180" max="180" required></label>
+    </div>
+    <label>先頭文字<input id="pointPrefix" maxlength="24" placeholder="なし" autocapitalize="off"></label>
+    <div class="chips" id="pointChoices"></div>
+    <div class="tag-panel" id="pointTags"></div>
+    <label>メモ<textarea id="pointNote" rows="2"></textarea></label>
+    <p class="hint">手動の記録にはGPS精度や標高は入りません。</p>
+    <div class="modal-actions"><button id="backToMap">地図に戻る</button><button class="primary-btn" id="savePoint">記録する</button></div>
+  </div>
+</div>
 
 <!-- ===================== 一覧・編集画面 ===================== -->
 <section id="listView" class="view">
@@ -141,7 +213,26 @@
   </label>
   <input type="date" id="dateOverrideValue" disabled>
 
-  <h2>タグ設定</h2>
+  <h2>IDの付け方</h2>
+  <div class="id-card">
+    <p class="id-display">次のID <strong id="settingsId"></strong></p>
+    <label>日付<select id="idDate"><option value="full">年月日（20260825）</option><option value="short">年を2桁に（260825）</option><option value="none">なし</option></select></label>
+    <label>日付と連番の間<select id="idSeparator"><option value="-">-　ハイフン</option><option value="_">_　下線</option><option value="">なし</option></select></label>
+    <label>連番の最小桁数<select id="idDigits"><option value="1">1桁（1）</option><option value="2">2桁（01）</option><option value="3">3桁（001）</option><option value="4">4桁（0001）</option><option value="5">5桁（00001）</option><option value="6">6桁（000001）</option></select></label>
+    <label>連番を戻す時期<select id="idMode"><option value="daily">採集日ごと</option><option value="manual">手動でリセット</option></select></label>
+    <div id="counterBox" hidden>
+      <div class="inline-fields"><input type="number" inputmode="numeric" min="1" max="999999999" step="1" aria-label="次の連番" id="restartValue" value="1"><button id="restartCounter">この番号に戻す</button></div>
+      <p class="hint">日付が変わっても連番が続きます。最初は端末内の最大番号の続きからです。</p>
+    </div>
+    <p class="hint">設定は自動保存され、次の記録から使われます。この端末で使用済みのIDは飛ばします。他の端末と併用する場合は違う先頭文字を使ってください。</p>
+    <p id="skipWarning" hidden>使用済みのIDを飛ばして表示しています。</p>
+  </div>
+  <h2>先頭文字の候補</h2>
+  <p class="hint">「記録」で選ぶと次回も使えます。その場で自由に入力することもできます。</p>
+  <div class="chips" id="presetList"></div>
+  <div class="inline-fields"><input id="newPrefix" aria-label="先頭文字の候補" maxlength="24" placeholder="例　TK-" autocapitalize="off"><button id="addPrefix">追加</button></div>
+
+  <h2>タグ設定（IDの末尾）</h2>
   <p class="hint">記録ボタンの上に、ワンタッチで押せるボタンを追加できます。例えば「コロニー」ボタンを作ると、押してから記録した時にIDの末尾に指定した文字が付きます(例: 20260828-01 → 20260828-01C)。</p>
   <ul id="tagDefList" class="tagdef-list"></ul>
   <div class="tagdef-form">
@@ -169,6 +260,8 @@
 <script src="db.js"></script>
 <script src="sync.js"></script>
 <script src="gps.js"></script>
+<script src="leaflet.js"></script>
+<script src="fieldmap.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

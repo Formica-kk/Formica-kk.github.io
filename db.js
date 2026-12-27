@@ -78,7 +78,49 @@
     });
   }
 
+  // プレビューと確定時に同じ候補計算を使う。確定時は複数タブの書き込みも直列化する。
+  async function allocate(db, opts, record) {
+    return tx(db, ['records', 'settings'], record ? 'readwrite' : 'readonly', async ([store, settings]) => {
+      const [rows, counter, reserved, rules] = await Promise.all([
+        store.getAll(), settings.get('next_number'), settings.get('sent_ids'), settings.get('id_rules')
+      ].map(reqToPromise));
+      const options = { ...opts, rules: rules?.value };
+      const result = root.IdLogic.nextId(rows, options, counter?.value, reserved?.value);
+      if (record) {
+        const { sample_id, seq } = result;
+        const added = store.add({ ...record, sample_id, seq, collection_date: opts.dateStr, tag_keys: opts.tagKeys });
+        if (options.rules?.mode === 'manual') settings.put({ key: 'next_number', value: seq + 1 });
+        result.id = await reqToPromise(added);
+      }
+      return result;
+    });
+  }
+
   const DB = {
+    async candidate(opts) { return allocate(await this.db(), opts); },
+    async recordPoint(opts, record) { return allocate(await this.db(), opts, record); },
+
+    // 端末から消えても同期先に残るIDを再利用しない。送信中の取り消しにも対応。
+    async reserveSentId(sampleId) {
+      return tx(await this.db(), 'settings', 'readwrite', async store => {
+        const sent = (await reqToPromise(store.get('sent_ids')))?.value || [];
+        if (!sent.includes(sampleId)) store.put({ key: 'sent_ids', value: [...sent, sampleId] });
+      });
+    },
+
+    async editUnique(record) {
+      return tx(await this.db(), ['records','settings'], 'readwrite', async ([store, settings]) => {
+        const [rows, sent] = await Promise.all([reqToPromise(store.getAll()), reqToPromise(settings.get('sent_ids'))]);
+        const old = rows.find(r => r.id === record.id);
+        if (!old) throw new Error('すでに削除されています');
+        if (old.sample_id !== record.sample_id &&
+            (rows.some(r => r.sample_id === record.sample_id) || sent?.value.includes(record.sample_id))) {
+          throw new Error('このIDは使用済みです');
+        }
+        store.put(record);
+      });
+    },
+
     _dbPromise: null,
 
     async db() {
