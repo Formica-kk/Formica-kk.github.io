@@ -121,7 +121,7 @@ Google Apps Scriptの既存の Code.gs を、gas/Code.gs の内容に更新し�
 ・住所はスプレッドシート側だけに保存され、iPhone内の記録やCSVには逆同期しません。
 
 ■ 検証
-test フォルダで npm install のあと npm test を実行すると、105件の自動テストで検証できます。
+test フォルダで npm install のあと npm test を実行すると、110件の自動テストで検証できます。
 iOS 26.6.2のサイト許可設定の効果は利用者の実機で確認済みです。GPS精度は利用環境で確認してください。
 
 公式資料
