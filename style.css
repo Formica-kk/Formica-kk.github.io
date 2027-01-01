@@ -279,6 +279,11 @@ h2 { font-size: 16px; margin-top: 22px; margin-bottom: 6px; }
 
 /* 記録画面と採番 */
 [hidden] { display:none !important; }
+/* iOS 26以降は、上端に不透明な固定要素がないと画面上部がぼかされる。
+   見出しとタブを固定し、時計の裏まで緑で塗る。高さ100%のままでは途中で固定が外れる。 */
+html { scroll-padding-top:calc(env(safe-area-inset-top, 0px) + 92px); }
+body { height:auto; min-height:100%; }
+.app-top { position:sticky; top:0; z-index:50; background:var(--green); }
 .app-header { padding-top:calc(env(safe-area-inset-top, 0px) + 10px); }
 .tab-btn { font-size:15px; min-height:46px; }
 .view:not(#mapView), .modal-content { max-width:640px; margin-inline:auto; }

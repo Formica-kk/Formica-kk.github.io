@@ -54,6 +54,7 @@
         $all('.view').forEach(v => v.classList.remove('active'));
         btn.classList.add('active');
         $('#' + btn.dataset.view).classList.add('active');
+        document.documentElement.scrollTop = 0; // タブは固定表示。切り替えたら先頭から見せる。
         if (btn.dataset.view === 'mapView') showMap().catch(e => toast('地図を表示できません　' + e.message));
         if (btn.dataset.view === 'listView') refreshListView();
         if (btn.dataset.view === 'settingsView') refreshSettingsView();
